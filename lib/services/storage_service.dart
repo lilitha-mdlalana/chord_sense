@@ -34,8 +34,8 @@ class StorageService {
     final entry = progressionEntry(progressionId, keyRoot);
     final saved = Set<String>.from(savedProgressions.value);
     if (!saved.remove(entry)) saved.add(entry);
+    savedProgressions.value = saved; // update the UI first, then persist
     await _p.setStringList(_kSavedProgressions, saved.toList());
-    savedProgressions.value = saved;
   }
 
   static SharedPreferences get _p {
@@ -52,8 +52,8 @@ class StorageService {
     } else {
       saved.add(chordName);
     }
+    savedChords.value = saved; // update the UI first, then persist
     await _p.setStringList(_kSaved, saved.toList());
-    savedChords.value = saved;
   }
 
   static bool isSaved(String chordName) => savedChords.value.contains(chordName);

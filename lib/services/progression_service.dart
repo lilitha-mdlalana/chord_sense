@@ -182,10 +182,10 @@ ProgressionDef? findProgressionDef(String id) =>
 
 /// Resolve a progression into concrete chord names in the given key root.
 List<String> resolveProgression(ProgressionDef def, String keyRoot) =>
-    def.roman.map((t) => resolveRomanChord(t, keyRoot)).toList();
+    def.roman.map((t) => resolveRomanChord(t, keyRoot, minor: def.minorKey)).toList();
 
 String keyDisplayName(ProgressionDef def, String keyRoot) =>
-    '$keyRoot ${def.minorKey ? 'Minor' : 'Major'}';
+    '${spellKeyRoot(keyRoot, minor: def.minorKey)} ${def.minorKey ? 'minor' : 'major'}';
 
 // --- Alternate shapes (color substitutions) ---
 //

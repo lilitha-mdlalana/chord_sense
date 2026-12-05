@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:chord_sense/app_shell.dart';
 import 'package:chord_sense/services/storage_service.dart';
-import 'package:chord_sense/splash_screen.dart';
+import 'package:chord_sense/theme/stage.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -17,11 +18,10 @@ class ChordSenseApp extends StatelessWidget {
     return MaterialApp(
       title: 'ChordSense',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF5C4FCF)),
-        useMaterial3: true,
-      ),
-      home: const SplashScreen(),
+      theme: buildStageTheme(Brightness.light),
+      darkTheme: buildStageTheme(Brightness.dark),
+      themeMode: ThemeMode.system,
+      home: const AppShell(),
     );
   }
 }

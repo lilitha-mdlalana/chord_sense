@@ -55,3 +55,8 @@ skills-lock.json
 /android/app/upload-keystore.jks
 *.jks
 *.keystore
+# Impeccable review captures and session state (regenerable)
+/.impeccable/review/
+/.impeccable/device/
+/.impeccable/questions/
+/android/build/

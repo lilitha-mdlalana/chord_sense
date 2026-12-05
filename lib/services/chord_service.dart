@@ -11,6 +11,31 @@ const _noteToSemitone = {
 };
 
 const _semitoneToNote = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+const _semitoneToSharp = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+
+/// Keys written with sharps in their signature. Roots are the app's flat
+/// spellings: minor 'Gb' is played and written as F♯ minor.
+const _sharpMajor = {'G', 'D', 'A', 'E', 'B'};
+const _sharpMinor = {'E', 'B', 'Gb', 'Db', 'Ab'};
+
+bool keyUsesSharps(String root, {bool minor = false}) {
+  final semi = _noteToSemitone[root];
+  final flat = semi == null ? root : _semitoneToNote[semi];
+  return (minor ? _sharpMinor : _sharpMajor).contains(flat);
+}
+
+/// The key root as a player writes it: minor 'Gb' → 'F#'.
+String spellKeyRoot(String root, {bool minor = false}) {
+  final semi = _noteToSemitone[root];
+  if (semi == null || !keyUsesSharps(root, minor: minor)) return root;
+  return _semitoneToSharp[semi];
+}
+
+String _spell(int semitone, String root, bool minor) =>
+    (keyUsesSharps(root, minor: minor) ? _semitoneToSharp : _semitoneToNote)[semitone % 12];
+
+bool _isMinorSuffix(String suffix) =>
+    suffix == 'minor' || (suffix.startsWith('m') && !suffix.startsWith('maj'));
 
 const _numeralSemitone = {
   'I': 0, 'II': 2, 'III': 4, 'IV': 5, 'V': 7, 'VI': 9, 'VII': 11,
@@ -42,7 +67,7 @@ const _suffixTable = <String, _SuffixMeta>{
   genres: ['POP', 'RNB'],
   role: 'I',
   roleDesc: 'Tonic',
-  practicePrompt: 'Loop this progression and experiment with different strumming patterns. Try improvising a melody on top.',
+  practicePrompt: 'Loop one of the progressions below with a new strumming pattern, then hum a melody over the top.',
   progressions: [
     Progression(
       label: 'POP CLASSIC',
@@ -75,7 +100,7 @@ const _suffixTable = <String, _SuffixMeta>{
   genres: ['RNB', 'POP'],
   role: 'Im',
   roleDesc: 'Tonic Minor',
-  practicePrompt: 'Listen to the emotional color of this minor key. Try improvising a melody over the loop.',
+  practicePrompt: 'Let this chord ring and listen to its minor colour, then loop a progression below and improvise over it.',
   progressions: [
     Progression(
       label: 'SAD POP',
@@ -108,7 +133,7 @@ const _suffixTable = <String, _SuffixMeta>{
   genres: ['RNB', 'SOUL', 'JAZZ'],
   role: 'Imaj7',
   roleDesc: 'Major Seven',
-  practicePrompt: 'Focus on the emotional color of the major seventh. Try picking through each chord slowly.',
+  practicePrompt: 'Pick through the shape one string at a time and find the major seventh — the note that makes it shimmer.',
   progressions: [
     Progression(
       label: 'NEO SOUL',
@@ -200,7 +225,7 @@ const _suffixTable = <String, _SuffixMeta>{
     genres: ['JAZZ'],
     role: 'IIø',
     roleDesc: 'Half Diminished',
-    practicePrompt: 'Loop this minor ii-V-i and listen to how the tension builds and resolves to the home chord.',
+    practicePrompt: 'Loop the minor ii–V–i below and listen to the tension build and resolve to the home chord.',
     progressions: [
       Progression(label: 'MINOR II-V-I', genre: 'JAZZ', chords: ['IIm7b5', 'V7b9', 'Im']),
       Progression(label: 'MINOR CADENCE', genre: 'JAZZ', chords: ['IIm7b5', 'V7b9', 'Im7', 'IVm7']),
@@ -215,7 +240,7 @@ final _defaultMeta = _SuffixMeta(
   genres: ['POP'],
   role: 'I',
   roleDesc: 'Tonic',
-  practicePrompt: 'Play this progression repeatedly and improvise a melody over it.',
+  practicePrompt: 'Play a progression below on repeat and improvise a melody over it.',
   progressions: [
     Progression(label: 'SIMPLE LOOP', genre: 'POP', chords: ['I', 'IV', 'V', 'I']),
     Progression(label: 'FOUR CHORD', genre: 'POP', chords: ['I', 'V', 'VIm', 'IV']),
@@ -233,7 +258,7 @@ String _parentKey(String key, String suffix) {
 }
 
 // Public resolver: roman token + key root → concrete chord name ('VIm' + 'C' → 'Am').
-String resolveRomanChord(String roman, String rootKey) {
+String resolveRomanChord(String roman, String rootKey, {bool minor = false}) {
   final m = _romanRe.firstMatch(roman);
   if (m == null) return roman;
   final accidental = m.group(1)!;
@@ -242,11 +267,11 @@ String resolveRomanChord(String roman, String rootKey) {
   if (accidental == 'b') semitones -= 1;
   if (accidental == '#') semitones += 1;
   final rootSemitone = _noteToSemitone[rootKey] ?? 0;
-  final note = _semitoneToNote[(rootSemitone + semitones) % 12];
+  final note = _spell(rootSemitone + semitones + 12, rootKey, minor);
   return '$note${m.group(3)!}';
 }
 
-String _resolveChord(String roman, String rootKey, String chordName) {
+String _resolveChord(String roman, String rootKey, String chordName, String suffix) {
   final m = _romanRe.firstMatch(roman);
   if (m == null) return roman;
   final accidental = m.group(1)!;
@@ -256,13 +281,14 @@ String _resolveChord(String roman, String rootKey, String chordName) {
   if (accidental == '#') semitones += 1;
   if (semitones == 0) return chordName;
   final rootSemitone = _noteToSemitone[rootKey] ?? 0;
-  final note = _semitoneToNote[(rootSemitone + semitones) % 12];
+  final minor = _isMinorSuffix(suffix);
+  final note = _spell(rootSemitone + semitones + 12, rootKey, minor);
   return '$note${m.group(3)!}';
 }
 
-List<Progression> _resolveProgressions(List<Progression> raw, String rootKey, String chordName) {
+List<Progression> _resolveProgressions(List<Progression> raw, String rootKey, String chordName, String suffix) {
   return raw.map((p) {
-    final resolved = p.chords.map((c) => _resolveChord(c, rootKey, chordName)).toList();
+    final resolved = p.chords.map((c) => _resolveChord(c, rootKey, chordName, suffix)).toList();
     return Progression(label: p.label, genre: p.genre, chords: resolved);
   }).toList();
 }
@@ -293,7 +319,7 @@ List<ChordMeta> _allChords() {
         inKey: _parentKey(chord.chordKey, chord.suffix),
         role: meta.role,
         roleDesc: meta.roleDesc,
-        progressions: _resolveProgressions(meta.progressions, chord.chordKey, chord.name),
+        progressions: _resolveProgressions(meta.progressions, chord.chordKey, chord.name, chord.suffix),
         practicePrompt: _resolvePracticePrompt(meta.practicePrompt, chord.name),
         voicings: chord.chordPositions
             .map((p) => ChordVoicing(frets: p.frets, fingers: p.fingers, baseFret: p.baseFret))
@@ -315,8 +341,15 @@ void invalidateChordCache() {
   _cachedAll = null;
 }
 
+// The daily ritual and "Another" draw from everyday chord qualities, not
+// power chords, slash chords or exotic extensions.
+const _ritualSuffixes = {'major', 'minor', '7', 'maj7', 'm7', 'sus2', 'sus4', 'add9', '6', '9', 'm7b5', 'dim'};
+
+List<ChordMeta> _ritualPool() =>
+    getAllChords().where((c) => _ritualSuffixes.contains(c.suffix)).toList();
+
 ChordMeta getDailyChord() {
-  final all = getAllChords();
+  final all = _ritualPool();
   final now = DateTime.now();
   final index = (now.year * 365 + now.month * 31 + now.day) % all.length;
   return all[index];
@@ -365,7 +398,7 @@ ChordMeta? _findByLower(String lower) {
 }
 
 ChordMeta shuffleChord({String? excludeName}) {
-  final all = getAllChords();
+  final all = _ritualPool();
   final pool = excludeName != null ? all.where((c) => c.name != excludeName).toList() : all;
   return pool[Random().nextInt(pool.length)];
 }

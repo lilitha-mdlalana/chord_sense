@@ -1,16 +1,18 @@
+import 'dart:math';
 import 'package:flutter/material.dart';
-import 'package:flutter_guitar_chord/flutter_guitar_chord.dart';
 import 'package:chord_sense/models/chord_data.dart';
+import 'package:chord_sense/services/audio_service.dart';
+import 'package:chord_sense/services/chord_names.dart';
 import 'package:chord_sense/services/chord_service.dart';
 import 'package:chord_sense/services/progression_service.dart';
 import 'package:chord_sense/services/storage_service.dart';
-import 'package:chord_sense/services/audio_service.dart';
-import 'package:chord_sense/widgets/chord_bottom_sheet.dart';
-import 'package:chord_sense/widgets/genre_tag.dart';
-
-const _ink = Color(0xFF1A1A2E);
-const _purple = Color(0xFF5C4FCF);
-const _grey = Color(0xFF888888);
+import 'package:chord_sense/theme/stage.dart';
+import 'package:chord_sense/widgets/chord_label.dart';
+import 'package:chord_sense/widgets/chord_sheet.dart';
+import 'package:chord_sense/widgets/chord_view.dart';
+import 'package:chord_sense/widgets/hand_controls.dart';
+import 'package:chord_sense/widgets/hand_diagram.dart';
+import 'package:chord_sense/widgets/paper.dart';
 
 class ProgressionDetailScreen extends StatefulWidget {
   final ProgressionDef def;
@@ -23,58 +25,137 @@ class ProgressionDetailScreen extends StatefulWidget {
 }
 
 class _ProgressionDetailScreenState extends State<ProgressionDetailScreen> {
-  late String _keyRoot;
-  int _position = 0; // index into each chord's voicing list ("Position 1..5")
+  late String _keyRoot = widget.initialKey;
+  int _position = 0;
   bool _alternate = false;
-  bool _playing = false;
+
+  // Loop state: which chord is sounding, which have sounded this pass.
+  int _run = 0; // bumps to stop the loop in flight
+  int? _sounding;
+  final Set<int> _sounded = {};
+  final Map<int, int> _playTokens = {};
+  int _bpm = 90;
+  static const _tempos = [70, 90, 110];
+
+  final _selectedKey = GlobalKey();
 
   @override
   void initState() {
     super.initState();
-    _keyRoot = widget.initialKey;
+    // Bring a saved key (say, B) into view in the key row.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final c = _selectedKey.currentContext;
+      if (c != null) Scrollable.ensureVisible(c, alignment: .5, duration: Duration.zero);
+    });
   }
 
   List<String> get _chordNames {
-    final tokens = _alternate
-        ? alternateTokens(widget.def.roman, _position)
-        : widget.def.roman;
-    return tokens.map((t) => resolveRomanChord(t, _keyRoot)).toList();
+    final tokens = _alternate ? alternateTokens(widget.def.roman, _position) : widget.def.roman;
+    return tokens.map((t) => resolveRomanChord(t, _keyRoot, minor: widget.def.minorKey)).toList();
   }
 
-  ChordVoicing? _voicingFor(ChordMeta meta) {
-    if (meta.voicings.isEmpty) {
-      return ChordVoicing(frets: meta.frets, fingers: meta.fingers, baseFret: meta.baseFret);
+  /// Positions every chord in this key actually has, so no chip silently
+  /// repeats a shape.
+  int _positionsAvailable(List<String> names) {
+    var n = 5;
+    for (final name in names) {
+      final m = findChordMeta(name);
+      if (m != null) n = min(n, voicingsOf(m).length);
     }
-    return meta.voicings[_position.clamp(0, meta.voicings.length - 1)];
+    return max(1, n);
   }
 
-  Future<void> _playAll() async {
-    if (_playing) return;
-    setState(() => _playing = true);
-    for (final name in _chordNames) {
-      final meta = findChordMeta(name);
-      if (meta == null) continue;
-      final v = _voicingFor(meta)!;
-      await AudioService.playFrets(v.frets, v.baseFret);
-      await Future.delayed(const Duration(milliseconds: 900));
-      if (!mounted) return;
+  ChordVoicing _voicingFor(ChordMeta meta) {
+    final v = voicingsOf(meta);
+    return v[_position.clamp(0, v.length - 1)];
+  }
+
+  /// Key, shape or position changed: the loop keeps going, in the new
+  /// chords, from the next bar. Only the ticks start over.
+  void _resetPass() => _sounded.clear();
+
+  /// One bar of strumming per chord, round and round until Stop.
+  Future<void> _playLoop() async {
+    final run = ++_run;
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    bool alive() => mounted && run == _run;
+    var i = 0;
+    setState(() {
+      _sounded.clear();
+      _sounding = 0;
+    });
+    while (alive()) {
+      final names = _chordNames; // read each bar, so changes apply live
+      if (i >= names.length) {
+        i = 0;
+        setState(_sounded.clear); // a new pass: ticks start over
+      }
+      setState(() {
+        _sounding = i;
+        _playTokens[i] = (_playTokens[i] ?? 0) + 1;
+      });
+      final meta = findChordMeta(names[i]);
+      if (meta != null) {
+        final v = _voicingFor(meta);
+        final ok = await AudioService.playBar(v.frets, v.baseFret, _bpm, alive);
+        if (!ok) {
+          showSoundUnavailable(messenger);
+          break;
+        }
+      } else {
+        // No shape for this chord: hold its bar in silence.
+        await Future.delayed(Duration(milliseconds: (4 * 60000 / _bpm).round()));
+      }
+      if (!alive()) return;
+      setState(() => _sounded.add(i));
+      i++;
     }
-    if (mounted) setState(() => _playing = false);
+    if (alive()) setState(() => _sounding = null);
+  }
+
+  void _stop() {
+    AudioService.stopAll();
+    setState(() {
+      _run++;
+      _sounding = null;
+    });
+  }
+
+  @override
+  void dispose() {
+    if (_sounding != null) AudioService.stopAll();
+    _run++;
+    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final s = Stage.of(context);
     final def = widget.def;
-    final chordNames = _chordNames;
+    final names = _chordNames;
+    final available = _positionsAvailable(names);
+    if (_position >= available) _position = available - 1;
+    final playing = _sounding != null;
+    final keyName = '${displayNote(spellKeyRoot(_keyRoot, minor: def.minorKey))} ${def.minorKey ? 'minor' : 'major'}';
+    final metas = names.map(findChordMeta).toList();
+    final rows = metas.whereType<ChordMeta>().map((m) => HandChordDiagram.sizeFor(_voicingFor(m)).height).fold<double>(0, max);
 
-    return Scaffold(
-      backgroundColor: Colors.white,
+    // Title: the chords you play, in this key (each once, in order). The
+    // numerals stay underneath as the red secondary line, as on the list.
+    final title = <String>[];
+    for (final n in names) {
+      if (!title.contains(n)) title.add(n);
+    }
+
+    // Builder: measure padding and columns inside the column, not the screen.
+    return ColumnPage(child: Builder(builder: (context) => Scaffold(
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: _ink),
-          onPressed: () => Navigator.of(context).pop(),
+        title: Semantics(
+          label: title.map(spokenChord).join(', '),
+          excludeSemantics: true,
+          child: Wrap(spacing: 10, crossAxisAlignment: WrapCrossAlignment.center, children: [
+            for (final n in title) ChordLabel(n, size: 26, color: s.onFloor),
+          ]),
         ),
         actions: [
           ValueListenableBuilder<Set<String>>(
@@ -82,291 +163,219 @@ class _ProgressionDetailScreenState extends State<ProgressionDetailScreen> {
             builder: (context, _, _) {
               final saved = StorageService.isProgressionSaved(def.id, _keyRoot);
               return IconButton(
-                onPressed: () => StorageService.toggleSaveProgression(def.id, _keyRoot),
-                icon: Icon(
-                  saved ? Icons.star_rounded : Icons.star_border_rounded,
-                  color: saved ? _purple : _grey,
-                  size: 28,
-                ),
-                tooltip: 'Save in this key',
+                tooltip: saved ? 'Remove from Saved' : 'Save in $keyName',
+                isSelected: saved,
+                style: IconButton.styleFrom(backgroundColor: saved ? s.tape : null, minimumSize: const Size(48, 48)),
+                icon: Icon(Icons.bookmark_add_outlined, color: s.onFloor),
+                selectedIcon: Icon(Icons.bookmark_added_rounded, color: s.onTape),
+                onPressed: () => toggleProgressionWithFeedback(context, def.id, _keyRoot, '${def.name} in $keyName'),
               );
             },
           ),
           const SizedBox(width: 8),
         ],
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              def.name,
-              style: const TextStyle(
-                fontSize: 32,
-                fontWeight: FontWeight.w900,
-                color: _ink,
-                letterSpacing: -0.5,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: def.styles.map((s) => GenreTag(label: s)).toList(),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              def.description,
-              style: const TextStyle(fontSize: 14, color: _grey, height: 1.4),
-            ),
-            const SizedBox(height: 20),
-            _sectionLabel('KEY'),
-            const SizedBox(height: 8),
-            SingleChildScrollView(
+      body: ListView(
+        padding: pagePadding(context, 4, 32),
+        children: [
+          Text('${def.name}  ·  ${def.styles.map(genreLabel).join(', ')}',
+              style: hand(15, weight: 750, informal: 40, color: s.red)),
+          const SizedBox(height: 6),
+          Text(def.description, style: hand(16, height: 1.45, color: s.onFloor)),
+          FloorHeading('Key'),
+          SizedBox(
+            height: 48,
+            child: ListView(
               scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  for (final k in kMajorKeys) ...[
-                    _KeyChip(
-                      label: def.minorKey ? '${k}m' : k,
-                      selected: k == _keyRoot,
-                      onTap: () => setState(() => _keyRoot = k),
-                    ),
-                    const SizedBox(width: 8),
-                  ],
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-            Row(
               children: [
-                Expanded(child: _sectionLabel('POSITION')),
-                _ShapesToggle(
-                  alternate: _alternate,
-                  onChanged: (v) => setState(() => _alternate = v),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                for (var i = 0; i < 5; i++) ...[
-                  _KeyChip(
-                    label: '${i + 1}',
-                    selected: i == _position,
-                    onTap: () => setState(() => _position = i),
+                for (final k in kMajorKeys) ...[
+                  MarkChip(
+                    key: k == _keyRoot ? _selectedKey : null,
+                    selected: k == _keyRoot,
+                    semanticLabel: '${spokenChord(k).replaceAll(' major', '')} ${def.minorKey ? 'minor' : 'major'}',
+                    onTap: () => setState(() {
+                      _keyRoot = k;
+                      _resetPass();
+                    }),
+                    child: Text(def.minorKey ? '${displayNote(spellKeyRoot(k, minor: true))}m' : displayNote(k)),
                   ),
                   const SizedBox(width: 8),
                 ],
               ],
             ),
-            const SizedBox(height: 20),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  keyDisplayName(widget.def, _keyRoot).toUpperCase(),
-                  style: const TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: _grey,
-                    letterSpacing: 1.0,
-                  ),
-                ),
-                TextButton.icon(
-                  onPressed: _playing ? null : _playAll,
-                  icon: Icon(
-                    _playing ? Icons.graphic_eq_rounded : Icons.play_circle_fill_rounded,
-                    color: _purple,
-                  ),
-                  label: Text(
-                    _playing ? 'Playing…' : 'Play all',
-                    style: const TextStyle(color: _purple, fontWeight: FontWeight.w600),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            GridView.count(
-              crossAxisCount: 2,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: 12,
-              crossAxisSpacing: 12,
-              childAspectRatio: 0.82,
-              children: [
-                for (final name in chordNames) _ChordCard(
-                  name: name,
-                  meta: findChordMeta(name),
-                  voicingFor: _voicingFor,
-                  onTap: () => showChordBottomSheet(
-                    context: context,
-                    chordName: name,
-                    meta: findChordMeta(name),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 32),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _sectionLabel(String text) => Text(
-        text,
-        style: const TextStyle(
-          fontSize: 11,
-          fontWeight: FontWeight.w700,
-          color: _grey,
-          letterSpacing: 1.0,
-        ),
-      );
-}
-
-class _KeyChip extends StatelessWidget {
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  const _KeyChip({required this.label, required this.selected, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-        decoration: BoxDecoration(
-          color: selected ? _purple : Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          border: selected ? null : Border.all(color: const Color(0xFFE0E0E0)),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-            color: selected ? Colors.white : _ink,
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ShapesToggle extends StatelessWidget {
-  final bool alternate;
-  final ValueChanged<bool> onChanged;
-
-  const _ShapesToggle({required this.alternate, required this.onChanged});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: const Color(0xFFF5F5F5),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      padding: const EdgeInsets.all(3),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _seg('Standard', !alternate, () => onChanged(false)),
-          _seg('Alternate', alternate, () => onChanged(true)),
+          FloorHeading('Shape'),
+          SegmentedButton<bool>(
+            showSelectedIcon: false,
+            segments: const [
+              ButtonSegment(value: false, label: Text('Standard')),
+              ButtonSegment(value: true, label: Text('Alternate')),
+            ],
+            selected: {_alternate},
+            onSelectionChanged: (v) => setState(() {
+              _alternate = v.first;
+              _resetPass();
+            }),
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              for (var i = 0; i < available; i++)
+                MarkChip(
+                  selected: i == _position,
+                  semanticLabel: 'Position ${i + 1}',
+                  onTap: () => setState(() {
+                    _position = i;
+                    _resetPass();
+                  }),
+                  child: Text('${i + 1}'),
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            'Position moves every shape further up the neck. Alternate swaps in colour chords (sus, add9, 7ths).',
+            style: hand(14, height: 1.4, color: s.onFloorMuted),
+          ),
+          const SizedBox(height: 22),
+          Row(
+            children: [
+              Expanded(
+                child: Text('In $keyName', style: hand(20, weight: 750, informal: 45, color: s.onFloor)),
+              ),
+              TapeButton(
+                expand: false,
+                icon: playing ? Icons.stop_rounded : Icons.repeat_rounded,
+                label: playing ? 'Stop' : 'Play loop',
+                onPressed: playing ? _stop : _playLoop,
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              for (final bpm in _tempos)
+                MarkChip(
+                  selected: bpm == _bpm,
+                  semanticLabel: '$bpm beats per minute',
+                  onTap: () => setState(() => _bpm = bpm), // next bar picks it up
+                  child: Text('$bpm'),
+                ),
+              Text('bpm', style: hand(14, color: s.onFloorMuted)),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'One bar each, strummed down, down-up, up-down-up. Loops until you stop it.',
+            style: hand(14, height: 1.4, color: s.onFloorMuted),
+          ),
+          const SizedBox(height: 14),
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: names.length,
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              // Two columns on phones. In the wider tablet column, three, except
+              // when two rows of two leave no orphan (four chords).
+              crossAxisCount: MediaQuery.sizeOf(context).width >= kMaxContent + 40 && names.length != 4 ? 3 : 2,
+              mainAxisSpacing: 14,
+              crossAxisSpacing: 12,
+              mainAxisExtent: rows + 104,
+            ),
+            itemBuilder: (context, i) => _ChordCard(
+              name: names[i],
+              meta: metas[i],
+              voicing: metas[i] == null ? null : _voicingFor(metas[i]!),
+              position: _position,
+              sounding: _sounding == i,
+              faded: false, // no greys on paper: only the sounding strip changes
+              sounded: _sounded.contains(i),
+              playToken: _playTokens[i] ?? 0,
+              onPlay: () => setState(() => _playTokens[i] = (_playTokens[i] ?? 0) + 1),
+            ),
+          ),
         ],
       ),
-    );
-  }
-
-  Widget _seg(String label, bool selected, VoidCallback onTap) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        decoration: BoxDecoration(
-          color: selected ? Colors.white : Colors.transparent,
-          borderRadius: BorderRadius.circular(17),
-          boxShadow: selected
-              ? [BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 4)]
-              : null,
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            color: selected ? _ink : _grey,
-          ),
-        ),
-      ),
-    );
+    )));
   }
 }
 
 class _ChordCard extends StatelessWidget {
   final String name;
   final ChordMeta? meta;
-  final ChordVoicing? Function(ChordMeta) voicingFor;
-  final VoidCallback onTap;
+  final ChordVoicing? voicing;
+  final int position;
+  final bool sounding;
+  final bool faded;
+  final bool sounded;
+  final int playToken;
+  final VoidCallback onPlay;
 
   const _ChordCard({
     required this.name,
     required this.meta,
-    required this.voicingFor,
-    required this.onTap,
+    required this.voicing,
+    required this.position,
+    required this.sounding,
+    required this.faded,
+    required this.sounded,
+    required this.playToken,
+    required this.onPlay,
   });
 
   @override
   Widget build(BuildContext context) {
-    final m = meta;
-    final v = m != null ? voicingFor(m) : null;
-
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(
-          border: Border.all(color: const Color(0xFFE8E8E8)),
-          borderRadius: BorderRadius.circular(14),
-        ),
+    final s = Stage.of(context);
+    final v = voicing;
+    return Semantics(
+      label: '${spokenChord(name)}${sounding ? ', playing' : ''}${sounded ? ', played' : ''}',
+      container: true,
+      child: PaperStrip(
+        seed: seedOf(name),
+        lifted: sounding,
+        faded: faded,
+        taped: sounding,
+        padding: const EdgeInsets.fromLTRB(8, 10, 8, 4),
+        onTap: () => showChordSheet(context, name, position: position),
         child: Column(
           children: [
-            Text(
-              name,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: _ink),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                ChordLabel(name, size: 24, color: s.ink),
+                if (sounded) ...[
+                  const SizedBox(width: 6),
+                  Icon(Icons.check_rounded, size: 20, color: s.red, semanticLabel: 'played'),
+                ],
+              ],
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 6),
             Expanded(
-              child: v != null
-                  ? FlutterGuitarChord(
-                      baseFret: v.baseFret,
-                      chordName: name,
-                      fingers: v.fingers,
-                      frets: v.frets,
-                      totalString: m!.stringCount,
-                      stringStroke: 1.2,
-                      firstFrameStroke: 6,
-                      firstFrameColor: _ink,
-                      barColor: _purple,
-                      tabBackgroundColor: _purple,
-                      tabForegroundColor: Colors.white,
-                      labelColor: Colors.transparent,
-                    )
-                  : const Center(
-                      child: Text(
-                        'No diagram',
-                        style: TextStyle(color: _grey, fontSize: 12),
+              child: v == null
+                  ? Center(child: Text('No shape yet', style: hand(14, color: s.ink)))
+                  : Center(
+                      child: HandChordDiagram(
+                        voicing: v,
+                        stringCount: meta!.stringCount,
+                        seedKey: '$name$position',
+                        playToken: playToken,
                       ),
                     ),
             ),
             if (v != null)
               IconButton(
-                visualDensity: VisualDensity.compact,
-                icon: const Icon(Icons.play_circle_fill_rounded, color: _purple, size: 28),
-                onPressed: () => AudioService.playFrets(v.frets, v.baseFret),
+                tooltip: 'Play ${displayChord(name)}',
+                icon: Icon(Icons.play_circle_outline_rounded, color: s.ink, size: 30),
+                onPressed: () {
+                  onPlay();
+                  playWithFeedback(context, v.frets, v.baseFret);
+                },
               ),
           ],
         ),
