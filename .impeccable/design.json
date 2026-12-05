@@ -1,0 +1,470 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-05T00:00:00Z",
+  "title": "Design System: ChordSense",
+  "extensions": {
+    "colorMeta": {
+      "stage-floor": {
+        "role": "neutral",
+        "displayName": "Stage Floor",
+        "tonalRamp": [
+          "#252428",
+          "#403E46",
+          "#5B5865",
+          "#757084",
+          "#938F9E",
+          "#B0AEB7",
+          "#D0CFD3",
+          "#F2F2F3"
+        ]
+      },
+      "floor-raised": {
+        "role": "neutral",
+        "displayName": "Floor Raised",
+        "tonalRamp": [
+          "#262428",
+          "#413E47",
+          "#5C5766",
+          "#776F86",
+          "#938D9F",
+          "#B1ADB8",
+          "#D0CED4",
+          "#F2F2F3"
+        ]
+      },
+      "on-floor": {
+        "role": "neutral",
+        "displayName": "Chalk on Floor",
+        "tonalRamp": [
+          "#2C2920",
+          "#4F4836",
+          "#73674A",
+          "#99885B",
+          "#AFA17E",
+          "#C2B9A3",
+          "#D8D4CA",
+          "#F4F3F1"
+        ]
+      },
+      "on-floor-muted": {
+        "role": "neutral",
+        "displayName": "Worn Chalk",
+        "tonalRamp": [
+          "#282725",
+          "#46443F",
+          "#646159",
+          "#837E72",
+          "#9D9A90",
+          "#B7B4AE",
+          "#D3D2CF",
+          "#F3F2F2"
+        ]
+      },
+      "floor-line": {
+        "role": "neutral",
+        "displayName": "Floor Seam",
+        "tonalRamp": [
+          "#262428",
+          "#413E46",
+          "#5C5865",
+          "#777084",
+          "#948F9E",
+          "#B1AEB7",
+          "#D0CFD3",
+          "#F2F2F3"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Printer Paper",
+        "tonalRamp": [
+          "#2C2920",
+          "#4F4836",
+          "#73674A",
+          "#99885B",
+          "#AFA17E",
+          "#C2B9A3",
+          "#D8D4CA",
+          "#F4F3F1"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Sharpie Black",
+        "tonalRamp": [
+          "#262626",
+          "#424242",
+          "#5E5E5E",
+          "#7A7A7A",
+          "#969696",
+          "#B2B2B2",
+          "#D1D1D1",
+          "#F2F2F2"
+        ]
+      },
+      "red-marker": {
+        "role": "secondary",
+        "displayName": "Red Marker",
+        "tonalRamp": [
+          "#36161A",
+          "#652029",
+          "#992434",
+          "#D2233A",
+          "#DB5264",
+          "#DD8893",
+          "#E6BCC2",
+          "#F7EEEF"
+        ]
+      },
+      "spike-tape": {
+        "role": "primary",
+        "displayName": "Spike-Tape Yellow",
+        "tonalRamp": [
+          "#3A3713",
+          "#6B6619",
+          "#A49A19",
+          "#E3D512",
+          "#E8DD45",
+          "#E5DE80",
+          "#EAE6B8",
+          "#F7F7ED"
+        ]
+      },
+      "masking-tape": {
+        "role": "neutral",
+        "displayName": "Masking Tape",
+        "tonalRamp": [
+          "#2C2921",
+          "#4E4737",
+          "#72674B",
+          "#98875D",
+          "#AEA17F",
+          "#C1B9A4",
+          "#D8D4CA",
+          "#F4F3F1"
+        ],
+        "canonical": "Color(0xD9D9D2C0)"
+      },
+      "rehearsal-floor": {
+        "role": "neutral",
+        "displayName": "Rehearsal Floor",
+        "tonalRamp": [
+          "#2A2723",
+          "#49453B",
+          "#6A6252",
+          "#8C8068",
+          "#A49B88",
+          "#BBB5AA",
+          "#D5D3CD",
+          "#F3F3F1"
+        ],
+        "appearance": "light"
+      },
+      "rehearsal-floor-raised": {
+        "role": "neutral",
+        "displayName": "Rehearsal Floor Raised",
+        "tonalRamp": [
+          "#292723",
+          "#48453C",
+          "#686254",
+          "#89806B",
+          "#A29B8B",
+          "#BAB5AB",
+          "#D5D2CE",
+          "#F3F3F2"
+        ],
+        "appearance": "light"
+      },
+      "on-rehearsal-floor-muted": {
+        "role": "neutral",
+        "displayName": "Pencil on Floor",
+        "tonalRamp": [
+          "#282725",
+          "#46433F",
+          "#646059",
+          "#837D72",
+          "#9D9990",
+          "#B7B4AE",
+          "#D3D2CF",
+          "#F3F2F2"
+        ],
+        "appearance": "light"
+      },
+      "rehearsal-floor-line": {
+        "role": "neutral",
+        "displayName": "Rehearsal Seam",
+        "tonalRamp": [
+          "#292724",
+          "#47443D",
+          "#666156",
+          "#877E6E",
+          "#A09A8D",
+          "#B8B4AD",
+          "#D4D2CE",
+          "#F3F2F2"
+        ],
+        "appearance": "light"
+      },
+      "paper-light": {
+        "role": "neutral",
+        "displayName": "Bright Paper",
+        "tonalRamp": [
+          "#2F2B1E",
+          "#544D30",
+          "#7D7140",
+          "#A8964C",
+          "#BAAC73",
+          "#C9C09C",
+          "#DCD8C6",
+          "#F5F4F0"
+        ],
+        "appearance": "light"
+      },
+      "masking-tape-light": {
+        "role": "neutral",
+        "displayName": "Masking Tape, Light",
+        "tonalRamp": [
+          "#2B2822",
+          "#4C4739",
+          "#6E664E",
+          "#928663",
+          "#A99F84",
+          "#BEB8A7",
+          "#D7D4CB",
+          "#F3F3F1"
+        ],
+        "canonical": "Color(0xCCC9C2AE)",
+        "appearance": "light"
+      }
+    },
+    "typographyMeta": {
+      "chord-hero": {
+        "displayName": "Chord Hero",
+        "purpose": "Chord letter on the lead strip: 64px Today, 52px Find."
+      },
+      "chord-inline": {
+        "displayName": "Chord Inline",
+        "purpose": "Chord letters in rows, chips, tiles and app bars (21 to 26px)."
+      },
+      "display": {
+        "displayName": "Display",
+        "purpose": "Screen title on each tab."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Floor headings; 28px above, 10px below."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "A strip's own title."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Practice prompts and descriptions."
+      },
+      "body-small": {
+        "displayName": "Body Small",
+        "purpose": "Helper lines, dates, genres."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Buttons and chips; tape button runs 17px / 750 / INFM 40."
+      },
+      "numeral": {
+        "displayName": "Numeral",
+        "purpose": "Roman numerals in red marker, carrying the chord's extension."
+      }
+    },
+    "shadows": [
+      {
+        "name": "paper-rest",
+        "value": "torn-path shadow: rgba(0,0,0,.22) 0 2.5px, blur 4px",
+        "purpose": "Every paper strip at rest."
+      },
+      {
+        "name": "paper-lifted",
+        "value": "torn-path shadow: rgba(0,0,0,.38) 0 7px, blur 10px; strip scale 1.035",
+        "purpose": "The strip that is sounding."
+      }
+    ],
+    "motion": [
+      {
+        "name": "paper-state",
+        "value": "260ms easeOutCubic",
+        "purpose": "Lift, fade and fresh-tape lay-on (tape scales 1.25 to 1 and fades in)."
+      },
+      {
+        "name": "chord-swap",
+        "value": "320ms easeOutCubic in / easeInCubic out, fade + 8% slide",
+        "purpose": "Swapping Today's chord for another."
+      },
+      {
+        "name": "string-ring",
+        "value": "1400ms",
+        "purpose": "Sounded strings shiver after Play."
+      },
+      {
+        "name": "reduce-motion",
+        "value": "0ms; no string vibration",
+        "purpose": "All of the above when the system asks to reduce motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "column",
+        "value": "680px (content centres at 640px max)"
+      },
+      {
+        "name": "rail",
+        "value": "840px (NavigationRail replaces NavigationBar)"
+      },
+      {
+        "name": "nav-label-text-scale",
+        "value": "1.15 max"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Tape Button",
+      "kind": "button",
+      "refersTo": "button-tape",
+      "description": "The one solid primary action on a screen, a strip of spike tape (Play it).",
+      "html": "<button class=\"ds-tape-btn\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\"><path d=\"M8 5v14l11-7z\" fill=\"currentColor\"/></svg>Play it</button>",
+      "css": ".ds-tape-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;min-width:52px;padding:0 18px;background:#F2E640;color:#121212;border:none;border-radius:22px 18px 24px 17px;font-family:'Shantell Sans',cursive;font-size:17px;font-weight:750;font-variation-settings:'wght' 750,'INFM' 40;cursor:pointer;}.ds-tape-btn:active{background:#E3D512;}.ds-tape-btn:focus-visible{outline:3px solid #F5F3EE;outline-offset:3px;}"
+    },
+    {
+      "name": "Ink Button",
+      "kind": "button",
+      "refersTo": "button-ink",
+      "description": "Secondary action drawn as a marker outline on the floor (Save, Another).",
+      "html": "<button class=\"ds-ink-btn\">Save</button>",
+      "css": ".ds-ink-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:52px;min-width:52px;padding:0 14px;background:transparent;color:#F5F3EE;border:2px solid #F5F3EE;border-radius:22px 18px 24px 17px;font-family:'Shantell Sans',cursive;font-size:16px;font-weight:700;font-variation-settings:'wght' 700,'INFM' 30;cursor:pointer;}.ds-ink-btn:hover{background:rgba(245,243,238,.06);}.ds-ink-btn:focus-visible{outline:3px solid #F2E640;outline-offset:3px;}"
+    },
+    {
+      "name": "Ink Button, Held",
+      "kind": "button",
+      "refersTo": "button-ink",
+      "description": "A secondary button holding a state (Saved): outline turns spike tape at 3px, fill stays clear.",
+      "html": "<button class=\"ds-ink-held\" aria-pressed=\"true\">Saved</button>",
+      "css": ".ds-ink-held{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 14px;background:transparent;color:#F5F3EE;border:3px solid #F2E640;border-radius:22px 18px 24px 17px;font-family:'Shantell Sans',cursive;font-size:16px;font-weight:700;cursor:pointer;}.ds-ink-held:focus-visible{outline:3px solid #F5F3EE;outline-offset:3px;}"
+    },
+    {
+      "name": "Mark Chip",
+      "kind": "chip",
+      "refersTo": "chip-mark",
+      "description": "Selectable root, quality, key or position chip: outlined at rest, spike tape when chosen.",
+      "html": "<div class=\"ds-chips\"><button class=\"ds-chip ds-chip-on\" aria-pressed=\"true\">C</button><button class=\"ds-chip\">D&#9837;</button><button class=\"ds-chip\">maj7</button></div>",
+      "css": ".ds-chips{display:flex;gap:8px;flex-wrap:wrap;}.ds-chip{min-height:48px;min-width:48px;padding:0 14px;border-radius:999px;background:transparent;color:#F5F3EE;border:1.6px solid rgba(245,243,238,.85);font-family:'Shantell Sans',cursive;font-size:16px;font-weight:600;cursor:pointer;}.ds-chip:hover{background:rgba(242,230,64,.12);}.ds-chip:focus-visible{outline:3px solid #F2E640;outline-offset:2px;}.ds-chip-on{background:#F2E640;border-color:#F2E640;color:#121212;font-weight:750;}"
+    },
+    {
+      "name": "Paper Strip",
+      "kind": "card",
+      "refersTo": "paper-strip",
+      "description": "Torn printer-paper strip with masking tape at the top corners; the lead container on every screen.",
+      "html": "<div class=\"ds-strip\"><span class=\"ds-tape ds-tape-l\"></span><span class=\"ds-tape ds-tape-r\"></span><div class=\"ds-chord\">B<span class=\"ds-suf\">m7</span></div><p class=\"ds-fn\"><b>vi7</b> in D major</p></div>",
+      "css": ".ds-strip{position:relative;max-width:360px;padding:22px 16px 18px 20px;background:#F5F3EE;color:#121212;transform:rotate(-.6deg);filter:drop-shadow(0 2.5px 4px rgba(0,0,0,.22));clip-path:polygon(0 1%,6% 0,13% 1.5%,21% .3%,30% 1.2%,41% 0,52% 1.4%,63% .2%,74% 1.3%,86% .1%,100% 1%,99.6% 50%,100% 99%,88% 100%,77% 98.6%,65% 99.8%,52% 98.7%,40% 100%,28% 98.8%,15% 99.8%,0 99%,.4% 50%);}.ds-tape{position:absolute;top:-6px;width:72px;height:22px;background:rgba(217,210,192,.85);}.ds-tape-l{left:-14px;transform:rotate(-20deg);}.ds-tape-r{right:-14px;transform:rotate(19deg);}.ds-chord{font-family:'Permanent Marker',cursive;font-size:64px;line-height:1.1;}.ds-suf{font-family:'Shantell Sans',cursive;font-size:42px;font-weight:800;}.ds-fn{margin:4px 0 0;font-family:'Shantell Sans',cursive;font-size:16px;}.ds-fn b{color:#C21E34;font-weight:800;}"
+    },
+    {
+      "name": "Chord Chip",
+      "kind": "chip",
+      "refersTo": "chip-chord",
+      "description": "A tappable chord in a progression row on paper; the current chord is circled in red marker.",
+      "html": "<div class=\"ds-prog\"><button class=\"ds-cc ds-cc-now\">G</button><span>&rarr;</span><button class=\"ds-cc\">Em</button></div>",
+      "css": ".ds-prog{display:flex;align-items:center;gap:4px;padding:12px;background:#F5F3EE;color:#121212;}.ds-cc{min-height:48px;min-width:52px;padding:0 12px;border-radius:999px;background:transparent;color:#121212;border:1.1px solid #121212;font-family:'Permanent Marker',cursive;font-size:21px;cursor:pointer;}.ds-cc:hover{background:rgba(242,230,64,.35);}.ds-cc:focus-visible{outline:3px solid #121212;outline-offset:2px;}.ds-cc-now{border:2.4px solid #C21E34;}"
+    },
+    {
+      "name": "Navigation Bar",
+      "kind": "nav",
+      "refersTo": "nav-bar",
+      "description": "Bottom navigation below 840px; spike-tape pill marks the current tab. A rail with the same colours takes over at 840px.",
+      "html": "<nav class=\"ds-nav\"><a class=\"ds-nav-i ds-nav-on\" aria-current=\"page\"><span class=\"ds-pill\">&#9679;</span>Today</a><a class=\"ds-nav-i\"><span class=\"ds-pill\">&#9679;</span>Find</a><a class=\"ds-nav-i\"><span class=\"ds-pill\">&#9679;</span>Progressions</a><a class=\"ds-nav-i\"><span class=\"ds-pill\">&#9679;</span>Saved</a></nav>",
+      "css": ".ds-nav{display:flex;justify-content:space-around;padding:12px 0 16px;background:#0F0E11;}.ds-nav-i{display:flex;flex-direction:column;align-items:center;gap:4px;color:#B9B6AE;font-family:'Shantell Sans',cursive;font-size:12.5px;font-weight:500;text-decoration:none;cursor:pointer;}.ds-pill{display:flex;align-items:center;justify-content:center;width:64px;height:32px;border-radius:999px;}.ds-nav-i:hover .ds-pill{background:rgba(245,243,238,.08);}.ds-nav-on{color:#F5F3EE;font-weight:700;}.ds-nav-on .ds-pill{background:#F2E640;color:#121212;}"
+    },
+    {
+      "name": "Save Snackbar",
+      "kind": "custom",
+      "refersTo": "snackbar",
+      "description": "Floating paper slip confirming a save, with a red-marker Undo.",
+      "html": "<div class=\"ds-snack\">B9 taped to Saved<button class=\"ds-undo\">Undo</button></div>",
+      "css": ".ds-snack{display:flex;align-items:center;justify-content:space-between;gap:16px;max-width:360px;padding:14px 16px;background:#F5F3EE;color:#121212;border-radius:6px;font-family:'Shantell Sans',cursive;font-size:15px;font-weight:600;}.ds-undo{min-height:48px;padding:0 8px;background:none;border:none;color:#C21E34;font-family:'Shantell Sans',cursive;font-size:15px;font-weight:700;cursor:pointer;}.ds-undo:focus-visible{outline:2px solid #121212;}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Stage-Floor Setlist",
+    "overview": "Every chord, progression and note is a torn strip of printer paper, lettered in black marker and stuck to a matte stage floor. Masking tape holds the paper down; fluoro spike tape marks what you can press and what is chosen, saved or sounding. The app is the setlist taped at the player's feet: read at a glance, between strums, with a guitar on the lap.\n\nThe system is hand-made all the way down. UI text is set in a calm hand (Shantell Sans, with its informal axis turned up for headings), chord names in a marker, and chord diagrams are drawn as wobbly marker strokes with small ink dots, never rendered by a library. Density is low: one paper strip leads each screen, and everything else sits on the floor beneath it in one reading column.\n\nTwo floors carry the same paper. The default is a stage-floor black; the light appearance is a rehearsal-room floor. Paper, ink, red marker and spike tape stay the same on both, so a strip reads identically in either.",
+    "keyCharacteristics": [
+      "Torn paper strips on a flat matte floor; paper is the only raised surface.",
+      "Ink and red marker on paper, light hand-lettering on the floor.",
+      "Spike-tape yellow means \"press this\" or \"this one is chosen\", nothing else.",
+      "Chord names in marker, everything else in hand; diagrams at one fixed scale.",
+      "Uneven, scissor-cut corners on buttons; stadium outlines on chips."
+    ],
+    "rules": [
+      {
+        "name": "The Spike Tape Rule",
+        "body": "Spike-tape yellow appears only on something you can press, or on the one thing that is selected, saved or sounding. Tape that only holds paper down is neutral masking tape. If an element is yellow and pressing or choosing it does nothing, it is wrong.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Solid Yellow Rule",
+        "body": "A screen has at most one solid yellow action. A held state on a secondary button (Saved) turns its outline yellow at 3px and leaves the fill clear.",
+        "section": "colors"
+      },
+      {
+        "name": "The No Greys on Paper Rule",
+        "body": "Paper carries sharpie black and red marker, nothing else: no grey text, no greyed-out controls. Where a control would disable, redesign the behaviour instead; the shape pager wraps around so neither arrow ever greys out. Muted text belongs on the floor.",
+        "section": "colors"
+      },
+      {
+        "name": "The Marker Is for Chords Rule",
+        "body": "Permanent Marker sets the chord letter only. Suffixes are set in Shantell Sans at 0.66 of the letter size (0.56 when longer than three characters), because the marker's m reads as M and its 5 as s.",
+        "section": "typography"
+      },
+      {
+        "name": "The Nine Rule",
+        "body": "Every 9 in a chord name, suffix, numeral or quality chip is set in Permanent Marker; Shantell's straight-tailed 9 reads as q.",
+        "section": "typography"
+      },
+      {
+        "name": "The Drawn Accidental Rule",
+        "body": "Flats and sharps in marker chord names are painted strokes sized to the letter, not font glyphs. Screen readers hear the full name (\"B flat minor seven\").",
+        "section": "typography"
+      },
+      {
+        "name": "The Key Signature Rule",
+        "body": "Chords are spelled by the key's signature: B♭ in F, A♯ only where the key is sharp; minor keys use their common spelling (F♯ minor, not G♭ minor). Numerals always sit beside the actual chord names in the chosen key.",
+        "section": "typography"
+      },
+      {
+        "name": "The Glance and One Thumb Rule",
+        "body": "Every touch target is at least 48px (buttons 52px). Pickers sit low where the thumb is; the result sits on top.",
+        "section": "layout"
+      },
+      {
+        "name": "The Only Paper Lifts Rule",
+        "body": "Elevation is a property of paper on the floor, never of controls. A floor element that needs emphasis gets spike tape, not a shadow.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do reserve spike-tape yellow (#F2E640) for pressable, selected, saved or sounding elements; hold paper down with neutral masking tape.",
+      "Do keep paper to sharpie black and red marker; put muted text on the floor.",
+      "Do wrap pagers and cycles around instead of disabling an arrow on paper.",
+      "Do set chord letters and every 9 in Permanent Marker, and suffixes in Shantell Sans.",
+      "Do draw every chord diagram at the fixed 24px string / 30px fret scale.",
+      "Do spell chords by the key signature and give numerals their extension (V9, ii7).",
+      "Do give every control a 48px minimum target and a spoken name in full (\"B flat minor seven\").",
+      "Do zero every transition and stop string vibration when the system asks to reduce motion.",
+      "Do clamp bottom-nav labels at 115% text scale and let screen content scale fully."
+    ],
+    "donts": [
+      "Don't use yellow for decoration, headings or tape that only holds paper down.",
+      "Don't put grey text or greyed-out, disabled controls on paper.",
+      "Don't set chord suffixes, UI text or headings in the marker face.",
+      "Don't scale a chord diagram to fit a container; size the container to the diagram.",
+      "Don't give floor controls shadows or uniform-radius corners; only paper lifts.",
+      "Don't render ♭ and ♯ in the marker face from font glyphs; paint them."
+    ]
+  }
+}

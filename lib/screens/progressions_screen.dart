@@ -1,56 +1,46 @@
 import 'package:flutter/material.dart';
 import 'package:chord_sense/models/chord_data.dart';
-import 'package:chord_sense/services/progression_service.dart';
 import 'package:chord_sense/screens/progression_detail_screen.dart';
-import 'package:chord_sense/widgets/genre_tag.dart';
-
-const _ink = Color(0xFF1A1A2E);
-const _grey = Color(0xFF888888);
+import 'package:chord_sense/services/chord_names.dart';
+import 'package:chord_sense/services/chord_service.dart';
+import 'package:chord_sense/services/progression_service.dart';
+import 'package:chord_sense/theme/stage.dart';
+import 'package:chord_sense/widgets/chord_label.dart';
+import 'package:chord_sense/widgets/chord_view.dart';
+import 'package:chord_sense/widgets/hand_controls.dart';
+import 'package:chord_sense/widgets/paper.dart';
 
 class ProgressionsScreen extends StatelessWidget {
   const ProgressionsScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final s = Stage.of(context);
     final sections = <String, List<ProgressionDef>>{};
     for (final def in progressionCatalog) {
       sections.putIfAbsent(def.source, () => []).add(def);
     }
 
     return Scaffold(
-      backgroundColor: Colors.white,
       body: SafeArea(
+        bottom: false,
         child: ListView(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
+          padding: pagePadding(context, 12, 32),
           children: [
-            const Padding(
-              padding: EdgeInsets.fromLTRB(0, 24, 0, 4),
-              child: Text(
-                'Progressions',
-                style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: _ink),
-              ),
+            Semantics(
+              header: true,
+              child: Text('Progressions', style: hand(28, weight: 800, informal: 50, color: s.onFloor)),
             ),
-            const Text(
-              'Classic progressions in every key, with alternate voicings.',
-              style: TextStyle(fontSize: 14, color: _grey),
-            ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 2),
+            Text('Shown in C. Open one to play it in any key.', style: hand(15, color: s.onFloorMuted)),
             for (final entry in sections.entries) ...[
-              Padding(
-                padding: const EdgeInsets.fromLTRB(0, 20, 0, 10),
-                child: Text(
-                  entry.key.toUpperCase(),
-                  style: const TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: _grey,
-                    letterSpacing: 1.0,
-                  ),
+              FloorHeading(entry.key),
+              for (final def in entry.value)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: ProgressionTile(def: def, keyRoot: 'C'),
                 ),
-              ),
-              for (final def in entry.value) _ProgressionTile(def: def),
             ],
-            const SizedBox(height: 24),
           ],
         ),
       ),
@@ -58,57 +48,78 @@ class ProgressionsScreen extends StatelessWidget {
   }
 }
 
-class _ProgressionTile extends StatelessWidget {
+/// A progression on a strip: its chords in [keyRoot] lettered as the title,
+/// the numerals and what it is underneath.
+class ProgressionTile extends StatelessWidget {
   final ProgressionDef def;
+  final String keyRoot;
+  final bool taped;
+  final bool showDescription;
 
-  const _ProgressionTile({required this.def});
+  const ProgressionTile({
+    super.key,
+    required this.def,
+    required this.keyRoot,
+    this.taped = false,
+    this.showDescription = true,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: () => Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => ProgressionDetailScreen(def: def)),
-        ),
-        child: Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            border: Border.all(color: const Color(0xFFE8E8E8)),
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
+    final s = Stage.of(context);
+    final chords = resolveProgression(def, keyRoot);
+    final shown = chords.length > 6 ? chords.take(6).toList() : chords;
+    final spoken = chords.map(spokenChord).join(', ');
+
+    return Semantics(
+      button: true,
+      label: '${def.name}, in ${spokenChord(keyDisplayName(def, keyRoot))}: $spoken. ${def.description}',
+      excludeSemantics: true,
+      child: PaperStrip(
+        seed: seedOf(def.id + keyRoot),
+        taped: taped,
+        padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
+        onTap: () => Navigator.of(context).push(MaterialPageRoute(
+          builder: (_) => ProgressionDetailScreen(def: def, initialKey: keyRoot),
+        )),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: Text(
-                      def.name,
-                      style: const TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w700,
-                        color: _ink,
-                      ),
-                    ),
+                  Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 4,
+                    runSpacing: 2,
+                    children: [
+                      for (var i = 0; i < shown.length; i++) ...[
+                        ChordLabel(shown[i], size: 22, color: s.ink),
+                        if (i < shown.length - 1) Icon(Icons.arrow_forward_rounded, size: 15, color: s.ink),
+                      ],
+                      if (chords.length > shown.length)
+                        Text('+${chords.length - shown.length} more', style: hand(14, weight: 600, color: s.ink)),
+                    ],
                   ),
-                  const Icon(Icons.chevron_right_rounded, color: _grey),
+                  const SizedBox(height: 6),
+                  Text(
+                    '${def.name}  ·  ${def.styles.map(genreLabel).join(', ')}',
+                    style: hand(14, weight: 700, color: s.red),
+                  ),
+                  if (showDescription) ...[
+                    const SizedBox(height: 3),
+                    Text(def.description, style: hand(14.5, height: 1.35, color: s.ink)),
+                  ] else ...[
+                    const SizedBox(height: 3),
+                    Text('in ${displayNote(spellKeyRoot(keyRoot, minor: def.minorKey))} ${def.minorKey ? 'minor' : 'major'}',
+                        style: hand(14.5, color: s.ink)),
+                  ],
                 ],
               ),
-              const SizedBox(height: 6),
-              Text(
-                def.description,
-                style: const TextStyle(fontSize: 13, color: _grey, height: 1.3),
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: def.styles.map((s) => GenreTag(label: s)).toList(),
-              ),
-            ],
-          ),
+            ),
+            // iOS disclosure idiom only; on Android the whole strip is the affordance.
+            if (Theme.of(context).platform == TargetPlatform.iOS) Icon(Icons.chevron_right_rounded, color: s.ink),
+          ],
         ),
       ),
     );
